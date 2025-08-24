@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Trips</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; padding: 0; background: #f5f5f5; }
+    header { background: #2196f3; color: white; padding: 1rem; text-align: center; }
+    .container { padding: 1rem; }
+    .card { background: white; padding: 1rem; margin: 0.5rem 0; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    button { background: #2196f3; color: white; border: none; padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; }
+    button:hover { background: #1976d2; }
+    input, textarea { width: 100%; padding: 0.5rem; margin: 0.3rem 0; border: 1px solid #ccc; border-radius: 6px; }
+    h2 { margin-top: 1rem; }
+    .item { display: flex; align-items: center; justify-content: space-between; }
+    .checkbox { margin-right: 0.5rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>My Trips</h1>
+  </header>
+  <div class="container">
+    <button onclick="showAddTripForm()">+ Add Trip</button>
+    <div id="tripForm" style="display:none; margin-top:1rem;">
+      <input type="text" id="tripName" placeholder="Trip Name">
+      <input type="text" id="destination" placeholder="Destination">
+      <input type="date" id="startDate">
+      <input type="date" id="endDate">
+      <textarea id="notes" placeholder="Notes"></textarea>
+      <button onclick="addTrip()">Save Trip</button>
+    </div>
+    <div id="tripsList"></div>
+  </div>
+
+  <script>
+    let trips = JSON.parse(localStorage.getItem('trips')) || [];
+
+    function saveTrips() {
+      localStorage.setItem('trips', JSON.stringify(trips));
+    }
+
+    function showAddTripForm() {
+      document.getElementById('tripForm').style.display = 'block';
+    }
+
+    function addTrip() {
+      const trip = {
+        id: Date.now(),
+        name: document.getElementById('tripName').value,
+        destination: document.getElementById('destination').value,
+        startDate: document.getElementById('startDate').value,
+        endDate: document.getElementById('endDate').value,
+        notes: document.getElementById('notes').value,
+        itinerary: [],
+        packing: []
+      };
+      trips.push(trip);
+      saveTrips();
+      renderTrips();
+      document.getElementById('tripForm').style.display = 'none';
+    }
+
+    function addItineraryItem(tripId) {
+      const activity = prompt("Enter activity description");
+      const date = prompt("Enter date (YYYY-MM-DD)");
+      const time = prompt("Enter time (e.g. 10:00 AM)");
+      const trip = trips.find(t => t.id === tripId);
+      trip.itinerary.push({ activity, date, time });
+      saveTrips();
+      renderTrips();
+    }
+
+    function addPackingItem(tripId) {
+      const item = prompt("Enter item name");
+      const trip = trips.find(t => t.id === tripId);
+      trip.packing.push({ item, packed: false });
+      saveTrips();
+      renderTrips();
+    }
+
+    function togglePacked(tripId, index) {
+      const trip = trips.find(t => t.id === tripId);
+      trip.packing[index].packed = !trip.packing[index].packed;
+      saveTrips();
+      renderTrips();
+    }
+
+    function renderTrips() {
+      const container = document.getElementById('tripsList');
+      container.innerHTML = '';
+      trips.forEach(trip => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <h2>${trip.name}</h2>
+          <p><b>Destination:</b> ${trip.destination}</p>
+          <p><b>Dates:</b> ${trip.startDate} - ${trip.endDate}</p>
+          <p><b>Notes:</b> ${trip.notes}</p>
+          <h3>Itinerary</h3>
+          <ul>${trip.itinerary.map(i => `<li>${i.date} ${i.time} - ${i.activity}</li>`).join('')}</ul>
+          <button onclick="addItineraryItem(${trip.id})">+ Add Itinerary Item</button>
+          <h3>Packing List</h3>
+          <ul>${trip.packing.map((p, index) => `
+            <li class="item">
+              <input type='checkbox' ${p.packed ? 'checked' : ''} onclick="togglePacked(${trip.id}, ${index})"> ${p.item}
+            </li>`).join('')}</ul>
+          <button onclick="addPackingItem(${trip.id})">+ Add Packing Item</button>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    renderTrips();
+  </script>
+</body>
+</html>
